@@ -13,11 +13,11 @@ class Context:
 
 async def main():
     await bot.bot._async_setup_hook()
-    for extension in ('emineko','emi_community','emi_media','emi_audio','emi_rooms','emi_dashboard'):
+    for extension in ('emineko','emi_community','emi_media','emi_audio','emi_rooms','emi_dashboard','emi_personajes'):
         await bot.bot.load_extension(extension)
     for command in bot.bot.tree.get_commands(): command.to_dict(bot.bot.tree)
     names={c.name for c in bot.bot.tree.get_commands()}
-    assert {'tirar','tienda','comprar','coleccion','audio','pausa','reanudar','raid','encuesta','sala','sesion','preguntar','play','cola','youtube'} <= names
+    assert {'tirar','tienda','comprar','coleccion','audio','pausa','reanudar','raid','encuesta','sala','sesion','preguntar','play','cola','youtube','voz','hablar','elige','dado','sorpresas'} <= names
     library = bot.bot.tree.get_command('biblioteca')
     assert next(p.default for p in library.parameters if p.name=='accion') == 'ver'
     assert not names.intersection({'playlist','youtube_lista'})

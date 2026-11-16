@@ -103,16 +103,19 @@ class Emi(commands.Cog):
     async def ready(self): await self.bot.wait_until_ready()
 
     @commands.hybrid_command(name='inicio',description='Panel principal y guía de EmiNeko.')
-    async def inicio(self,ctx):
-        from emi_dashboard import Dashboard, SECTIONS
-        title, text = SECTIONS['inicio']
+    async def inicio(self,ctx,tema:str=''):
+        from emi_dashboard import Dashboard, help_card
+        from emi_personajes import selected_voice
+        voice = selected_voice(self.bot, ctx.author.id)
+        topic = tema.strip().casefold()
+        embed = help_card(topic, voice)
         if not ctx.interaction:
             await ctx.send('Usa /inicio para abrir el panel privado.'); return
-        await ctx.send(embed=discord.Embed(title=title, description=text, color=0xD98EBB), view=Dashboard(ctx.author.id), ephemeral=True)
+        await ctx.send(embed=embed, view=Dashboard(ctx.author.id, voice), ephemeral=True)
 
     @commands.hybrid_command(name='privacidad',description='Cómo se conserva y consulta tu memoria.')
     async def privacidad(self,ctx):
-        await ctx.send('EmiNeko guarda tus registros explícitos. /sesion permite guardar texto únicamente de quienes aceptan participar; /sesion retirar elimina sus mensajes. No graba voz. Biblioteca, cine, fotos, tareas y notas son privadas por defecto. Reuniones, partidas y encuestas son públicas en su servidor. Usa borrar en cada módulo y /memoria exportar para tus registros. Los administradores del equipo que aloja SQLite pueden acceder a la base. Los recordatorios se publican en el canal donde se crean.',ephemeral=True)
+        await ctx.send('EmiNeko guarda tus registros explícitos. /sesion permite guardar texto únicamente de quienes aceptan participar; /sesion retirar elimina sus mensajes. La charla directa responde con frases locales. Las notas, la biblioteca, el cine, las fotos y las tareas son privadas por defecto. Reuniones, partidas y encuestas son públicas en su servidor. Usa borrar en cada módulo y /memoria exportar para tus registros. Los administradores del equipo que aloja SQLite pueden acceder a la base. Los recordatorios se publican en el canal donde se crean.',ephemeral=True)
 
     @commands.hybrid_command(name='saldo',description='Consulta monedas, cristales y tiradas.')
     async def saldo(self,ctx):
@@ -497,7 +500,10 @@ async def setup(bot):
         if getattr(ctx, 'emi_handled', False): return
         if isinstance(error,commands.CommandNotFound): return
         if isinstance(error,(commands.UserInputError,commands.CheckFailure)):
-            await ctx.send(f'⚠️ {error}\nUsa /inicio para ver la guía.',ephemeral=True)
+            from emi_personajes import selected_voice
+            voice = selected_voice(bot, ctx.author.id)
+            hint = 'Podemos revisar /ayuda juntas.' if voice == 'emi' else 'Prueba otra vez. Tienes ejemplos en /ayuda.'
+            await ctx.send(f'⚠️ {error}\n{hint}',ephemeral=True)
         else:
             import logging
             logging.getLogger('EmiNeko').error('Error en comando %s',ctx.command,exc_info=(type(error),error,error.__traceback__))

@@ -19,6 +19,15 @@ EmiNeko se ejecuta en tu PC. Usa las cuotas gratuitas de los proveedores. Si alc
 5. En **Installation** u **OAuth2 URL Generator** selecciona instalación en servidor con los ámbitos `bot` y `applications.commands`. Concede **View Channels, Send Messages, Embed Links, Attach Files, Read Message History, Connect y Speak**. Abre el enlace con una cuenta que pueda invitar aplicaciones al servidor.
 6. Ejecuta `iniciar_bot.bat` y mantén la consola abierta. El bot crea su base SQLite y sus carpetas de trabajo. En Discord ejecuta `/inicio` y `/estado`. Usa `/configurar clave:zona_horaria valor:America/Mexico_City` si corresponde a tu servidor.
 
+### Inicio automático con Discord
+
+1. Completa `instalar.bat`, configura `.env` y comprueba que el bot inicia manualmente.
+2. En Windows, ejecuta `configurar_inicio_discord.bat`. Se crea un acceso directo en Inicio para tu usuario y la detección comienza en ese momento.
+3. Abre el cliente de escritorio de Discord. La supervisión lo revisa cada dos segundos. El inicio de sesión del bot puede tardar un poco más. El bloqueo del proyecto impide que se conecten dos instancias de esta copia.
+4. En Discord usa `/inicio` o escribe al bot en privado. Si el bot no aparece, revisa `logs/emineko.log` y `logs/autoarranque.err.log`.
+
+La detección funciona con las ediciones de escritorio Discord, PTB y Canary en la sesión de Windows. El bot se queda en ejecución tras cerrar Discord para poder atender recordatorios. Si el proceso termina mientras Discord está abierto, la supervisión vuelve a intentarlo con una pausa de hasta 45 segundos. En PowerShell puedes quitar el acceso directo y detener la supervisión con `.\configurar_inicio_discord.bat -Desactivar`. El bot que ya esté conectado termina al cerrar sesión en Windows o cuando detengas su proceso.
+
 ### Qué se excluye del repositorio y cómo se obtiene
 
 | Archivo o carpeta local | Qué contiene | Cómo se obtiene en otra instalación |

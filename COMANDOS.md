@@ -1,6 +1,6 @@
 # Comandos de EmiNeko
 
-Total: 87 comandos. Usa `/inicio` para navegar.
+Total: 92 comandos. Usa `/inicio` para navegar.
 
 ## /agenda
 Consulta o cancela tus recordatorios.
@@ -35,8 +35,8 @@ Volumen, repetición, mover, vaciar, adelantar o restaurar cola guardada.
 Prefijo: `!audio [accion=panel] [valor]`
 
 ## /ayuda
-Muestra todos los comandos del bot de Anime, Cartas TCG, MyAnimeList, Música e Indies.
-Prefijo: `!ayuda `
+Abre la ayuda por tema con ejemplos de comandos.
+Prefijo: `!ayuda [tema]`
 
 ## /batalla
 Inicia un duelo táctico de cartas por turnos contra la IA o contra otro usuario.
@@ -90,6 +90,10 @@ Prefijo: `!cosmeticos [accion=ver] [codigo]`
 Fuentes, licencias y atribuciones de EmiNeko.
 Prefijo: `!creditos `
 
+## /dado
+Tira un dado de 2 a 1,000 caras.
+Prefijo: `!dado [caras=6]`
+
 ## /datos
 Exporta o elimina tu memoria, fotos, avisos y mensajes registrados.
 Prefijo: `!datos [accion=exportar]`
@@ -105,6 +109,10 @@ Prefijo: `!disponibilidad [accion=ver] [horarios] [identificador=0] [opciones]`
 ## /dondever
 Disponibilidad regional de película/serie según TMDB y JustWatch.
 Prefijo: `!dondever <identificador> [tipo=pelicula] [pais=MX]`
+
+## /elige
+Elige al azar entre opciones separadas por |.
+Prefijo: `!elige <opciones>`
 
 ## /encomun
 Comparte tus coincidencias con la biblioteca de otro usuario con su consentimiento.
@@ -146,6 +154,10 @@ Prefijo: `!foto [accion=ver] <archivo (upload a file)> [titulo=Fotografía] [ide
 Bitácora de fotografía. agregar: título + detalle (equipo, técnica, referencia o enlace). estad
 Prefijo: `!fotografia [accion=ayuda] [titulo] [detalle] [identificador=0]`
 
+## /hablar
+Charla con Emi o Julie por texto sin usar servicios de IA.
+Prefijo: `!hablar [mensaje=hola]`
+
 ## /historial
 Consulta compras del mercado y premios colectivos.
 Prefijo: `!historial `
@@ -160,7 +172,7 @@ Prefijo: `!indie `
 
 ## /inicio
 Panel principal y guía de EmiNeko.
-Prefijo: `!inicio `
+Prefijo: `!inicio [tema]`
 
 ## /intercambiar
 Propone un intercambio de cartas con otro jugador del servidor.
@@ -302,6 +314,10 @@ Prefijo: `!saltar `
 Memoria de reuniones por texto, solo de participantes que aceptan.
 Prefijo: `!sesion [accion=ver] [titulo] [identificador=0]`
 
+## /sorpresas
+Configura o apaga mensajes ocasionales en un canal.
+Prefijo: `!sorpresas ["ver"|"activar"|"apagar"=ver] [canal] [horas=12] ["emi"|"julie"|"ambas"=ambas] [zona=America/Mexico_City]`
+
 ## /steam
 Importa biblioteca visible de Steam con SteamID64.
 Prefijo: `!steam <steamid>`
@@ -341,6 +357,10 @@ Prefijo: `!vincular_mal <username>`
 ## /votar
 Vota o cambia tu voto en una encuesta.
 Prefijo: `!votar <encuesta> <opcion>`
+
+## /voz
+Elige si Emi o Julie responde a tus comandos y conversaciones.
+Prefijo: `!voz ["emi"|"julie"=emi]`
 
 ## /wiki
 Busca artículos en Wikipedia o en Wikis de Fandom (onepiece, naruto, hollowknight, etc.).

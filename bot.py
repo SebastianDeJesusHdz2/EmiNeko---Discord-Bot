@@ -1555,9 +1555,14 @@ class OtakuBot(commands.Bot):
         self.api = FreeAPIClient()
         self.music_queues: Dict[int, GuildMusicQueue] = {}
 
+    async def get_context(self, origin, /, *, cls=None):
+        from emi_personajes import VoiceContext
+
+        return await super().get_context(origin, cls=cls or VoiceContext)
+
     async def setup_hook(self) -> None:
         await self.load_extension("emineko")
-        for extension in ("emi_community", "emi_media", "emi_audio", "emi_rooms", "emi_dashboard"):
+        for extension in ("emi_community", "emi_media", "emi_audio", "emi_rooms", "emi_dashboard", "emi_personajes"):
             await self.load_extension(extension)
         try:
             await self.tree.sync()
@@ -1596,10 +1601,10 @@ async def on_ready() -> None:
 @bot.hybrid_command(
     name="ayuda",
     aliases=["help", "comandos"],
-    description="Muestra todos los comandos del bot de Anime, Cartas TCG, MyAnimeList, Música e Indies.",
+    description="Abre la ayuda por tema con ejemplos de comandos.",
 )
-async def cmd_help(ctx: commands.Context) -> None:
-    await ctx.invoke(bot.get_command('inicio'))
+async def cmd_help(ctx: commands.Context, tema: str = '') -> None:
+    await ctx.invoke(bot.get_command('inicio'), tema=tema)
 
 
 @bot.hybrid_command(name="tirar", aliases=["gacha", "roll", "invocar"], description="Invoca una carta con una tirada gratuita o 60 monedas.")
@@ -1618,7 +1623,10 @@ async def cmd_pull_card(ctx: commands.Context) -> None:
     embed = discord.Embed(title='Ascensión' if ascended else 'Nueva carta', description=f"**[{card['rarity']}] {card['name']}** · {'⭐'*stars}\n{card['anime']} · #{card_id}\n{card['element']} · Poder {calculate_card_power(card)}", color=RARITY_CONFIG[card['rarity']]['color'])
     if card['image_url']: embed.set_image(url=card['image_url'])
     embed.set_footer(text=f"Saldo: {resources['coins']} monedas y {resources['pulls_left']} tiradas")
-    await ctx.send(embed=embed)
+    from emi_personajes import selected_voice, NAMES
+    voice = selected_voice(bot, ctx.author.id)
+    line = "Mira lo que salió… espero que te guste." if voice == "emi" else "A ver si esta carta está a la altura de tu mazo."
+    await ctx.send(f"**{NAMES[voice]}** · {line}", embed=embed)
 
 
 @bot.hybrid_command(

@@ -13,6 +13,10 @@
 !/emi_audio.py
 !/emi_community.py
 !/emi_dashboard.py
+!/emi_personajes.py
+!/vigilar_discord.ps1
+!/configurar_inicio_discord.ps1
+!/configurar_inicio_discord.bat
 !/emi_domain.py
 !/emi_media.py
 !/emi_rooms.py
@@ -62,6 +66,16 @@
 /assets/emineko/kit_discord/rich_presence/*
 !/assets/emineko/kit_discord/rich_presence/emi_club.png
 !/assets/emineko/kit_discord/rich_presence/emi_insignia.png
+
+!/assets/JuliNeko/
+/assets/JuliNeko/*
+!/assets/JuliNeko/LEEME.md
+!/assets/JuliNeko/Sticker_Abanico_Arce.png
+!/assets/JuliNeko/Sticker_Espiritu_Jade.png
+!/assets/JuliNeko/originales/
+/assets/JuliNeko/originales/*
+!/assets/JuliNeko/originales/Sticker_Abanico_Arce.png
+!/assets/JuliNeko/originales/Sticker_Espiritu_Jade.png
 
 # Capas de protección para futuras carpetas permitidas.
 .env

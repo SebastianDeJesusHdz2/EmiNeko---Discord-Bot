@@ -1,9 +1,11 @@
 """Panel navegable y ayudas con ejemplos reales."""
 import discord
 from discord.ext import commands
+from emi_personajes import COLORS, NAMES
 
 SECTIONS={
- 'inicio':('🐾 EmiNeko','Elige una categoría para ver qué puedes hacer. Los módulos personales usan respuestas privadas.\nConfigura conexiones con PASO_A_PASO.md. /estado muestra lo que está activo.'),
+ 'inicio':('🐾 EmiNeko','Prueba `/hablar mensaje:hola` o elige una categoría abajo.\n**Cartas** · `/tienda`, `/tirar` y `/coleccion`.\n**Juegos** · `/biblioteca` para ver lo que tienes.\n**Planes** · `/elige` para decidir y `/evento` para organizar.\nPuedes abrir una sección directamente con `/ayuda tema:juegos`.'),
+ 'personajes':('🌿 Emi y Julie','Elige con `/voz personaje:emi` o `/voz personaje:julie`. Tu elección se guarda y los comandos funcionan igual.\nUsa `/hablar mensaje:hola`, envía un mensaje directo al bot o empieza un mensaje con su mención.\nPrueba `/elige opciones:Terraria | Hades` o `/dado caras:20`.\nQuien gestiona el servidor puede configurar `/sorpresas`.'),
  'cartas':('🎴 Cartas y progreso','/tienda → compra con botones\n/coleccion · /carta · /equipar · /mazo · /bloquear · /favorita\n/misiones · /expedicion · /album_anime · /logros · /cosmeticos\n/raid accion:atacar → jefe del servidor\n/arena → clasificación mensual · /mercado → cartas de otros jugadores'),
  'juegos':('🎮 Tu biblioteca','/steam steamid:TU_ID → importar biblioteca visible\n/importar_juegos archivo:JSON → Playnite, GOG, Xbox\n/quejuego plataforma:Steam estado:pendiente\n/encomun usuario:@amigo → con aceptación\n/equipo · /torneo · /partida · /evento'),
  'comunidad':('🗓️ Comunidad','/encuesta accion:crear pregunta:Qué jugamos opciones:A|B\n/votar encuesta:ID opcion:1\n/disponibilidad accion:crear horarios:Viernes 20h|Sábado 18h\n/evento accion:crear titulo:Partida fecha:2027-01-15T20:00:00-06:00\n/recordatorio · /recurrente · /agenda · /tareas\n/sesion → memoria de texto con consentimiento · /resumen'),
@@ -12,15 +14,34 @@ SECTIONS={
  'foto':('📷 Fotografía','/foto accion:guardar archivo:FOTO titulo:Retrato\n/foto accion:exif archivo:FOTO\n/foto accion:comparar identificador:ID otra:ID\n/fotografia → equipo, proyectos y retos\n/concurso → convocatoria y votación fotográfica'),
  'memoria':('🧠 Memoria y privacidad','/memoria accion:agregar titulo:Gustos detalle:Cooperativos\n/preguntar pregunta:cooperativos → buscar en tus registros\n/datos → exportar o borrar tu memoria\n/privacidad → alcance y controles\n/configurar · /estado · /creditos')}
 
+def help_card(topic, voice):
+    intro = {
+        "emi": "H-hola. Si quieres, te acompaño paso a paso.",
+        "julie": "Vamos, encanto. Elige un plan y nos ponemos en marcha.",
+    }
+    title, body = SECTIONS.get(topic, SECTIONS["inicio"])
+    if topic and topic not in SECTIONS:
+        body = "Temas: " + ", ".join(SECTIONS) + "\n\n" + body
+    embed = discord.Embed(title=title, description=f"{intro[voice]}\n\n{body}", color=COLORS[voice])
+    embed.set_footer(text=f"{NAMES[voice]} · Cambia de voz con /voz")
+    return embed
+
+
 class Dashboard(discord.ui.View):
-    def __init__(self,user):
-        super().__init__(timeout=300); self.user=user
-        select=discord.ui.Select(placeholder='¿Qué quieres hacer?',options=[discord.SelectOption(label=value[0],value=key) for key,value in SECTIONS.items()])
-        async def choose(i):
-            if i.user.id!=self.user: await i.response.send_message('Abre tu propio /inicio.',ephemeral=True); return
-            title,text=SECTIONS[select.values[0]]
-            await i.response.edit_message(embed=discord.Embed(title=title,description=text,color=0xD98EBB),view=self)
-        select.callback=choose; self.add_item(select)
+    def __init__(self, user, voice="emi"):
+        super().__init__(timeout=300)
+        options = [discord.SelectOption(label=title, value=key) for key, (title, _) in SECTIONS.items()]
+        select = discord.ui.Select(placeholder="¿Qué quieres hacer?", options=options)
+
+        async def choose(interaction):
+            if interaction.user.id != user:
+                await interaction.response.send_message("Abre tu propio /inicio.", ephemeral=True)
+                return
+            await interaction.response.edit_message(embed=help_card(select.values[0], voice), view=self)
+
+        select.callback = choose
+        self.add_item(select)
+
 
 class Extras(commands.Cog):
     def __init__(self,bot): self.bot=bot

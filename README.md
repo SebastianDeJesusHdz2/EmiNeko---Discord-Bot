@@ -17,6 +17,20 @@ Necesitas Python 3.12, una aplicación propia de Discord con bot y permiso para 
 
 Para probar el primer recorrido, abre `/tienda`. Verás el precio de cada sobre y tu saldo en monedas del juego. Ejecuta `/tirar` y luego `/coleccion` para localizar la carta en tu inventario. Si prefieres empezar por la biblioteca, añade un juego con `/biblioteca accion:agregar titulo:Terraria detalle:Steam`.
 
+## Emi y Julie
+
+Emi es tímida y se toma el tiempo de explicarte las cosas. Julie tiene un tono más atrevido y juguetón. Las dos usan la misma cuenta de Discord y comparten comandos y progreso. Tu elección se guarda por usuario.
+
+- Cambia de voz con `/voz personaje:emi` o `/voz personaje:julie`.
+- Escribe `/hablar mensaje:hola`, envía un mensaje directo o empieza un mensaje en el servidor con la mención del bot. Las respuestas de charla se eligen de un repertorio local según el tema. No se requiere una clave de un modelo.
+- Abre `/ayuda tema:personajes` o `/ayuda tema:juegos` para ver ejemplos. Usa `/elige opciones:Terraria | Hades` para sortear un plan y `/dado caras:20` para tirar un dado.
+- Quienes gestionan el servidor pueden activar `/sorpresas accion:activar canal:#general horas:12 personaje:ambas`. Las sorpresas están apagadas al instalar. Se publican en el canal elegido entre las 09:00 y las 21:00 de la zona configurada.
+- Los stickers de ambos personajes están en el [kit de Emi](assets/emineko/kit_discord/LEEME.md) y el [kit de Julie](assets/JuliNeko/LEEME.md).
+
+## Abrir Discord y tener a EmiNeko listo
+
+En Windows, ejecuta una vez `configurar_inicio_discord.bat`. Desde entonces, tu sesión de Windows detecta el cliente de escritorio de Discord, PTB o Canary y arranca el bot en segundo plano en unos segundos. El proceso del bot sigue disponible después de cerrar Discord para conservar la reproducción y los recordatorios. Usa `configurar_inicio_discord.bat -Desactivar` para quitar el inicio automático. [Configuración y diagnóstico](PASO_A_PASO.md#inicio-automático-con-discord).
+
 ## Qué puedes hacer
 
 | Actividad | Ejemplos |
@@ -50,6 +64,6 @@ Una instalación nueva empieza con una biblioteca y una economía propias. El la
 
 ## Créditos y licencia
 
-**Idea y dirección del proyecto:** [SebastianDeJesusHdz2](https://github.com/SebastianDeJesusHdz2). EmiNeko nació de sus ideas para su comunidad. **El código y la documentación fueron desarrollados por Codex, el asistente de programación de OpenAI**, a partir de sus propuestas, decisiones y pruebas de uso.
+**Idea y dirección del proyecto:** [SebastianDeJesusHdz2](https://github.com/SebastianDeJesusHdz2). EmiNeko nació de sus ideas para su comunidad. **El código y la documentación fueron creados íntegramente con IA por ChatGPT, mediante Codex de OpenAI**, a partir de sus propuestas, decisiones y pruebas de uso.
 
 El código de EmiNeko se distribuye bajo la **[Apache License 2.0](LICENSE)**. Las dependencias conservan sus respectivas licencias. Los servicios externos y los datos e imágenes obtenidos de sus catálogos están sujetos a sus propias condiciones.
