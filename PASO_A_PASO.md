@@ -26,7 +26,11 @@ EmiNeko se ejecuta en tu PC. Usa las cuotas gratuitas de los proveedores. Si alc
 3. Abre el cliente de escritorio de Discord. La supervisión lo revisa cada dos segundos. El inicio de sesión del bot puede tardar un poco más. El bloqueo del proyecto impide que se conecten dos instancias de esta copia.
 4. En Discord usa `/inicio` o escribe al bot en privado. Si el bot no aparece, revisa `logs/emineko.log` y `logs/autoarranque.err.log`.
 
-La detección funciona con las ediciones de escritorio Discord, PTB y Canary en la sesión de Windows. El bot se queda en ejecución tras cerrar Discord para poder atender recordatorios. Si el proceso termina mientras Discord está abierto, la supervisión vuelve a intentarlo con una pausa de hasta 45 segundos. En PowerShell puedes quitar el acceso directo y detener la supervisión con `.\configurar_inicio_discord.bat -Desactivar`. El bot que ya esté conectado termina al cerrar sesión en Windows o cuando detengas su proceso.
+La detección funciona con las ediciones de escritorio Discord, PTB y Canary en tu sesión de Windows. Al salir por completo de Discord, el supervisor pide al bot que guarde su estado y se desconecte. Si pulsas **X** y Discord sigue en la bandeja del sistema, usa **Salir de Discord** desde su icono. El arranque manual con `iniciar_bot.bat` funciona de forma independiente.
+
+Cuando el bot vuelve a conectarse comprueba los avisos vencidos, identifica los atrasados y conserva los que tienen una hora futura. Los recordatorios recurrentes generan un solo aviso al recuperar varias ocurrencias perdidas y retoman su frecuencia habitual. `/agenda periodo:hoy` muestra los avisos pendientes del día e incluye los atrasados. `/agenda periodo:atrasados` muestra solo los vencidos.
+
+Si el proceso termina mientras Discord sigue abierto, el supervisor reintenta el arranque después de una pausa. Para desactivar el inicio automático ejecuta `.\configurar_inicio_discord.bat -Desactivar` en PowerShell. También se cerrará el bot iniciado por esa supervisión.
 
 ### Qué se excluye del repositorio y cómo se obtiene
 

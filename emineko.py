@@ -1,12 +1,15 @@
 """Módulos persistentes de EmiNeko: biblioteca, comunidad, medios y memoria."""
 import asyncio
 import datetime as dt
+import hashlib
 import io
 import json
 import os
 import random
 import time
+from typing import Literal
 from urllib.parse import urlparse
+from zoneinfo import ZoneInfo
 import discord
 from discord.ext import commands, tasks
 from emi_store import Store
@@ -70,9 +73,15 @@ class Emi(commands.Cog):
     def __init__(self,bot):
         self.bot=bot
         self.store=Store(bot.db.db_path)
+        self.notification_lock = asyncio.Lock()
+        self.notifications_closing = False
+        self.connected_at = time.time()
         self.notifications.start()
+
     async def cog_unload(self):
-        self.notifications.cancel()
+        self.notifications_closing = True
+        async with self.notification_lock:
+            self.notifications.cancel()
     async def panel(self,ctx,title,lines,private=False):
         view=Pages(ctx.author.id,title,lines)
         if private and not ctx.interaction:
@@ -83,24 +92,46 @@ class Emi(commands.Cog):
 
     @tasks.loop(seconds=30)
     async def notifications(self):
-        with self.store.connect() as db:
-            rows=db.execute('SELECT * FROM emi_reminders WHERE sent=0 AND due<=? AND attempts<5',(time.time(),)).fetchall()
-        for row in rows:
-            try:
-                channel=self.bot.get_channel(row['channel']) or await self.bot.fetch_channel(row['channel'])
-                await channel.send(f"⏰ <@{row['owner']}> {row['body']}",allowed_mentions=discord.AllowedMentions(users=[discord.Object(row['owner'])],roles=False,everyone=False))
-            except (discord.HTTPException,discord.Forbidden):
-                with self.store.connect() as db:
-                    db.execute('UPDATE emi_reminders SET attempts=attempts+1,due=? WHERE id=?',(time.time()+300,row['id']))
-            else:
-                with self.store.connect() as db:
-                    repeat=row['repeat_seconds'] if 'repeat_seconds' in row.keys() else 0
-                    if repeat:
-                        next_due=row['due']+(int(max(0,time.time()-row['due'])//repeat)+1)*repeat
-                        db.execute('UPDATE emi_reminders SET due=?,attempts=0 WHERE id=?',(next_due,row['id']))
-                    else: db.execute('UPDATE emi_reminders SET sent=1 WHERE id=?',(row['id'],))
+        if not self.bot.is_ready():
+            return
+        for row in self.store.due_reminders(time.time()):
+            async with self.notification_lock:
+                if self.notifications_closing or not self.bot.is_ready():
+                    return
+                await self.deliver_reminder(row)
+
+    async def deliver_reminder(self, row):
+        due = int(row["due"])
+        overdue = row["due"] < self.connected_at or time.time() - row["due"] > 60
+        label = f"Recordatorio atrasado · <t:{due}:F>" if overdue else "Recordatorio"
+        # Discord solo deduplica el nonce en una ventana corta; SQLite conserva la entrega.
+        key = f"emineko-reminder:{row['id']}:{row['channel']}:{row['due']}"
+        nonce = hashlib.blake2s(key.encode(), digest_size=10).hexdigest()
+        try:
+            async with asyncio.timeout(15):
+                channel = self.bot.get_channel(row["channel"]) or await self.bot.fetch_channel(row["channel"])
+                await channel.send(
+                    f"⏰ **{label}** · <@{row['owner']}> {row['body']}",
+                    nonce=nonce,
+                    allowed_mentions=discord.AllowedMentions(
+                        users=[discord.Object(row["owner"])], roles=False, everyone=False
+                    ),
+                )
+        except (discord.HTTPException, TimeoutError):
+            self.store.reminder_retry(row, time.time())
+        else:
+            self.store.reminder_sent(row, time.time())
+
     @notifications.before_loop
-    async def ready(self): await self.bot.wait_until_ready()
+    async def ready(self):
+        await self.bot.wait_until_ready()
+        self.connected_at = time.time()
+
+    def reminder_timezone(self, guild_id):
+        configs = self.store.list(0, guild_id, 'config')
+        zone = next((json.loads(row['data'])['value'] for row in configs
+                     if row['title'] == 'zona_horaria'), 'America/Mexico_City')
+        return ZoneInfo(zone)
 
     @commands.hybrid_command(name='inicio',description='Panel principal y guía de EmiNeko.')
     async def inicio(self,ctx,tema:str=''):
@@ -250,12 +281,9 @@ class Emi(commands.Cog):
         due=time.time()+minutos*60
         if fecha:
             try:
-                from zoneinfo import ZoneInfo
                 date=dt.datetime.fromisoformat(fecha)
                 if date.tzinfo is None:
-                    configs=self.store.list(0,ctx.guild.id if ctx.guild else 0,'config')
-                    zone=next((json.loads(r['data'])['value'] for r in configs if r['title']=='zona_horaria'),'America/Mexico_City')
-                    date=date.replace(tzinfo=ZoneInfo(zone))
+                    date=date.replace(tzinfo=self.reminder_timezone(ctx.guild.id if ctx.guild else 0))
                 due=date.timestamp()
                 if due<=time.time(): raise ValueError()
             except (ValueError,KeyError):
@@ -263,12 +291,26 @@ class Emi(commands.Cog):
         ident=self.store.remind(ctx.author.id,ctx.channel.id,texto,due)
         await ctx.send(f'⏰ Recordatorio #{ident} creado para <t:{int(due)}:F> en este canal.',ephemeral=True)
 
-    @commands.hybrid_command(name='agenda',description='Consulta o cancela tus recordatorios.')
-    async def agenda(self,ctx,cancelar:int=0):
+    @commands.hybrid_command(name='agenda',description='Consulta todos tus avisos, los de hoy o los atrasados. También permite cancelar.')
+    async def agenda(self,ctx,cancelar:int=0,periodo:Literal['todo','hoy','atrasados']='todo'):
         with self.store.connect() as db:
             if cancelar: db.execute('DELETE FROM emi_reminders WHERE id=? AND owner=?',(cancelar,ctx.author.id))
             rows=db.execute('SELECT * FROM emi_reminders WHERE owner=? AND sent=0 ORDER BY due',(ctx.author.id,)).fetchall()
-        await self.panel(ctx,'Recordatorios',[f"#{r['id']} · <t:{int(r['due'])}:F> · {r['body']}"+(' · Falló el envío; vuelve a crearlo en un canal accesible.' if r['attempts']>=5 else '') for r in rows],True)
+        zone = self.reminder_timezone(ctx.guild.id if ctx.guild else 0)
+        now = time.time()
+        today = dt.datetime.fromtimestamp(now, zone).date()
+        tomorrow = dt.datetime.combine(today + dt.timedelta(days=1), dt.time.min, zone).timestamp()
+        lines = []
+        for row in rows:
+            due = row['due']
+            if (periodo == 'hoy' and due >= tomorrow) or (periodo == 'atrasados' and due > now):
+                continue
+            status = 'Atrasado' if due <= now else 'Hoy' if due < tomorrow else 'Próximo'
+            if row['attempts']:
+                status += ' · reintento pendiente'
+            lines.append(f"#{row['id']} · {status} · <t:{int(due)}:F> · {row['body']}")
+        titles = {'todo': 'Recordatorios pendientes', 'hoy': 'Recordatorios de hoy y atrasados', 'atrasados': 'Recordatorios atrasados'}
+        await self.panel(ctx,titles[periodo],lines or ['No hay recordatorios pendientes en este período.'],True)
 
     @commands.hybrid_command(name='equipo',description='Reparte nombres en equipos aleatorios.')
     async def equipo(self,ctx,nombres:str,equipos:int=2):

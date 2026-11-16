@@ -29,7 +29,13 @@ Emi es tímida y se toma el tiempo de explicarte las cosas. Julie tiene un tono 
 
 ## Abrir Discord y tener a EmiNeko listo
 
-En Windows, ejecuta una vez `configurar_inicio_discord.bat`. Desde entonces, tu sesión de Windows detecta el cliente de escritorio de Discord, PTB o Canary y arranca el bot en segundo plano en unos segundos. El proceso del bot sigue disponible después de cerrar Discord para conservar la reproducción y los recordatorios. Usa `configurar_inicio_discord.bat -Desactivar` para quitar el inicio automático. [Configuración y diagnóstico](PASO_A_PASO.md#inicio-automático-con-discord).
+En Windows, ejecuta una vez `configurar_inicio_discord.bat`. Desde entonces, tu sesión de Windows detecta el cliente de escritorio de Discord, PTB o Canary y arranca el bot en segundo plano en unos segundos. Al salir por completo de Discord, el supervisor cierra el proceso que abrió. Si Discord queda en la bandeja del sistema, usa **Salir de Discord** desde su icono. El arranque manual con `iniciar_bot.bat` es independiente. Usa `configurar_inicio_discord.bat -Desactivar` para quitar el inicio automático. [Configuración y diagnóstico](PASO_A_PASO.md#inicio-automático-con-discord).
+
+## Recordatorios al volver a Discord
+
+Al conectarse, EmiNeko revisa los recordatorios pendientes y entrega en sus canales los que vencieron mientras estabas fuera. Los que todavía tienen una hora futura esperan hasta ese momento. Si se acumularon varias ocurrencias de un recordatorio recurrente, recibes un solo aviso atrasado y luego se retoma su horario original.
+
+Usa `/agenda periodo:hoy` para ver los pendientes de hoy y los atrasados, o `/agenda periodo:atrasados` para revisar solo los vencidos. Un recordatorio entregado queda registrado. Si Discord rechaza la entrega, EmiNeko lo vuelve a intentar y la agenda muestra que está en espera.
 
 ## Qué puedes hacer
 

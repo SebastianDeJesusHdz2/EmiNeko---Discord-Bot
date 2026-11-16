@@ -51,4 +51,75 @@ class StoreTests(unittest.TestCase):
         self.assertFalse(bot.bot.db.sell_card(1,ident)[0])
         self.assertIsNotNone(bot.bot.db.get_card(ident))
 
+class ReminderTests(unittest.IsolatedAsyncioTestCase):
+    async def test_offline_reminders_and_recurrence(self):
+        import tempfile
+        from types import SimpleNamespace
+        from unittest.mock import AsyncMock, patch
+        from emineko import Emi
+
+        with tempfile.TemporaryDirectory(dir=Path(__file__).parent) as folder:
+            db_path = Path(folder) / "reminders.sqlite"
+            store = Store(db_path)
+            overdue = store.remind(1, 2, "Aviso anterior", 100)
+            repeat = store.remind(1, 2, "Recurrente", 150)
+            future = store.remind(1, 2, "Más tarde", 1000)
+            with store.connect() as db:
+                db.execute("UPDATE emi_reminders SET repeat_seconds=100 WHERE id=?", (repeat,))
+                db.execute("UPDATE emi_reminders SET attempts=5 WHERE id=?", (overdue,))
+            channel = SimpleNamespace(send=AsyncMock())
+            cog = object.__new__(Emi)
+            cog.bot = SimpleNamespace(get_channel=lambda _: channel)
+            cog.store = Store(db_path)
+            cog.connected_at = 480
+            with patch("emineko.time.time", return_value=480):
+                for row in cog.store.due_reminders(480):
+                    await cog.deliver_reminder(row)
+            self.assertEqual(channel.send.await_count, 2)
+            self.assertTrue(all("Recordatorio atrasado" in call.args[0] for call in channel.send.await_args_list))
+            self.assertEqual([], cog.store.due_reminders(480))
+            with cog.store.connect() as db:
+                shipments = {r["id"]: (r["sent"], r["due"]) for r in db.execute("SELECT * FROM emi_reminders")}
+            self.assertEqual(shipments, {overdue: (1, 100), repeat: (0, 550), future: (0, 1000)})
+            self.assertEqual([repeat], [r["id"] for r in Store(db_path).due_reminders(550)])
+
+    def test_retry_preserves_original_date(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory(dir=Path(__file__).parent) as folder:
+            store = Store(Path(folder) / "reminders.sqlite")
+            store.remind(1, 2, "Prueba", 100)
+            row, = store.due_reminders(120)
+            store.reminder_retry(row, 120)
+            self.assertEqual([], store.due_reminders(419))
+            retry, = store.due_reminders(420)
+            self.assertEqual(retry["due"], 100)
+            self.assertEqual(retry["attempts"], 1)
+
+    async def test_supervised_stop_exits_discord_context(self):
+        import asyncio
+        import tempfile
+        from run_emineko import run_supervised
+
+        with tempfile.TemporaryDirectory(dir=Path(__file__).parent) as folder:
+            stop_file = Path(folder) / "detener"
+
+            class Client:
+                closed = False
+
+                async def __aenter__(self):
+                    return self
+
+                async def start(self, token):
+                    stop_file.touch()
+                    await asyncio.Future()
+
+                async def __aexit__(self, *error):
+                    self.closed = True
+
+            client = Client()
+            await asyncio.wait_for(run_supervised(client, "token-de-prueba", stop_file), 2)
+            self.assertTrue(client.closed)
+
+
 if __name__=='__main__': unittest.main()

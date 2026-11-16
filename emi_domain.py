@@ -34,8 +34,6 @@ class Domain(Store):
             CREATE TABLE IF NOT EXISTS emi_rooms(token TEXT PRIMARY KEY, owner INTEGER, guild INTEGER, video TEXT, position REAL,
                 playing INTEGER, updated REAL, expires REAL);
             ''')
-            cols={r['name'] for r in db.execute('PRAGMA table_info(emi_reminders)')}
-            if 'repeat_seconds' not in cols: db.execute('ALTER TABLE emi_reminders ADD COLUMN repeat_seconds INTEGER NOT NULL DEFAULT 0')
     def ledger(self,db,user,amount,reason):
         db.execute('INSERT INTO emi_ledger(user,amount,reason,created) VALUES(?,?,?,?)',(user,amount,reason,time.time()))
     def event(self,guild,owner,channel,title,body,due,slots):

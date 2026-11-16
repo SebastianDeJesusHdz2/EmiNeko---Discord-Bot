@@ -3,8 +3,8 @@
 Total: 92 comandos. Usa `/inicio` para navegar.
 
 ## /agenda
-Consulta o cancela tus recordatorios.
-Prefijo: `!agenda [cancelar=0]`
+Consulta todos tus avisos, los de hoy o los atrasados. También permite cancelar.
+Prefijo: `!agenda [cancelar=0] ["todo"|"hoy"|"atrasados"=todo]`
 
 ## /ahora
 Muestra el audio actual; no controla videos del navegador.

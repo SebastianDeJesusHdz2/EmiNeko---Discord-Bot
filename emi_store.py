@@ -26,6 +26,10 @@ class Store:
                 user INTEGER NOT NULL, action TEXT NOT NULL, until REAL NOT NULL,
                 PRIMARY KEY(user,action));
             ''')
+            columns = {row["name"] for row in db.execute("PRAGMA table_info(emi_reminders)")}
+            for name, definition in {"repeat_seconds": "INTEGER", "retry_after": "REAL"}.items():
+                if name not in columns:
+                    db.execute(f"ALTER TABLE emi_reminders ADD COLUMN {name} {definition} NOT NULL DEFAULT 0")
     @contextmanager
     def connect(self):
         db = sqlite3.connect(self.path, timeout=15)
@@ -79,3 +83,36 @@ class Store:
     def remind(self,owner,channel,body,due):
         with self.connect() as db:
             return db.execute('INSERT INTO emi_reminders(owner,channel,body,due) VALUES(?,?,?,?)',(owner,channel,body,due)).lastrowid
+
+    def due_reminders(self, now):
+        with self.connect() as db:
+            return db.execute(
+                """SELECT * FROM emi_reminders
+                   WHERE sent=0 AND due<=? AND retry_after<=?
+                   ORDER BY due,id""",
+                (now, now),
+            ).fetchall()
+
+    def reminder_sent(self, row, now):
+        repeat = row["repeat_seconds"]
+        with self.connect() as db:
+            if repeat > 0:
+                elapsed_periods = int(max(0, now - row["due"]) // repeat)
+                next_due = row["due"] + (elapsed_periods + 1) * repeat
+                db.execute(
+                    "UPDATE emi_reminders SET due=?, attempts=0, retry_after=0 WHERE id=? AND due=? AND sent=0",
+                    (next_due, row["id"], row["due"]),
+                )
+            else:
+                db.execute(
+                    "UPDATE emi_reminders SET sent=1, attempts=0, retry_after=0 WHERE id=? AND due=? AND sent=0",
+                    (row["id"], row["due"]),
+                )
+
+    def reminder_retry(self, row, now):
+        delay = min(3600, 300 * 2 ** min(row["attempts"], 4))
+        with self.connect() as db:
+            db.execute(
+                "UPDATE emi_reminders SET attempts=attempts+1, retry_after=? WHERE id=? AND due=? AND sent=0",
+                (now + delay, row["id"], row["due"]),
+            )
