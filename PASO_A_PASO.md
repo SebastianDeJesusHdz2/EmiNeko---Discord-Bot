@@ -22,7 +22,7 @@ EmiNeko se ejecuta en tu PC. Usa las cuotas gratuitas de los proveedores. Si alc
 ### Inicio automático con Discord
 
 1. Completa `instalar.bat`, configura `.env` y comprueba que el bot inicia manualmente.
-2. En Windows, ejecuta `configurar_inicio_discord.bat`. Se crea un acceso directo en Inicio para tu usuario y la detección comienza en ese momento.
+2. En Windows, ejecuta `configurar_inicio_discord.bat`. Se genera un lanzador silencioso en `data/iniciar_vigilancia.vbs` y un acceso directo con `wscript.exe` en Inicio para tu usuario, de modo que al encender la PC no se abra ninguna ventana de consola y el bot solo se active cuando abras Discord.
 3. Abre el cliente de escritorio de Discord. La supervisión lo revisa cada dos segundos. El inicio de sesión del bot puede tardar un poco más. El bloqueo del proyecto impide que se conecten dos instancias de esta copia.
 4. En Discord usa `/inicio` o escribe al bot en privado. Si el bot no aparece, revisa `logs/emineko.log` y `logs/autoarranque.err.log`.
 
@@ -125,3 +125,58 @@ Si obtener una clave te exige gastar dinero en tu cuenta, usa la importación co
 - Para repetir las pruebas locales ejecuta `verificar.bat`. Las pruebas usan bases separadas. Las comprobaciones reales de Discord, sincronización de cuentas y reproducción con invitados se completan con tus permisos y contenido.
 
 Todos los comandos que registra esta instalación están en [COMANDOS.md](COMANDOS.md).
+
+## 8. Linux y alojamiento fuera de tu PC
+
+El bot funciona en Linux con Python 3.12, un entorno virtual, FFmpeg compatible con la arquitectura y salida a Internet para conectarse a Discord. Usa una distribución mantenida. Ubuntu, Debian y otras distribuciones pueden ofrecer versiones distintas de Python en sus paquetes. El inicio automático que detecta Discord en Windows es independiente de la ejecución en Linux.
+
+### Instalar y arrancar
+
+1. Instala Git, Python 3.12 con soporte para `venv` y FFmpeg con el gestor de tu distribución. Si el paquete `imageio-ffmpeg` ya proporciona un binario funcional en tu arquitectura, puedes usar ese.
+2. Clona el repositorio en el disco persistente de la máquina. Ejecuta lo siguiente desde la carpeta del proyecto.
+
+   ```sh
+   python3.12 -m venv .venv
+   .venv/bin/python -m pip install -r requirements.txt
+   umask 077
+   test -e .env || cp .env.example .env
+   chmod 600 .env
+   ```
+
+3. Añade el token de **tu propio bot** en `.env` y sigue los pasos del portal de Discord en la sección 1. Puedes configurar TMDB y Steam en ese mismo archivo. Para ejecutar y comprobar el bot:
+
+   ```sh
+   .venv/bin/python diagnostico.py
+   .venv/bin/python run_emineko.py
+   ```
+
+   Si FFmpeg no se detecta automáticamente, prueba con `export IMAGEIO_FFMPEG_EXE="$(command -v ffmpeg)"` antes del diagnóstico. Si lo necesitas como servicio, añade esa ruta absoluta como `Environment=IMAGEIO_FFMPEG_EXE=/ruta/al/ffmpeg` en la sección `[Service]`.
+
+### Ejecutar como servicio con systemd
+
+Crea `~/.config/systemd/user/emineko.service`. Cambia ambas rutas por las del clon en tu servidor. Ejecuta el servicio con tu usuario de Linux.
+
+```ini
+[Unit]
+Description=EmiNeko para Discord
+
+[Service]
+WorkingDirectory=%h/EmiNeko---Discord-Bot
+ExecStart=%h/EmiNeko---Discord-Bot/.venv/bin/python run_emineko.py
+Restart=on-failure
+RestartSec=15
+KillSignal=SIGINT
+
+[Install]
+WantedBy=default.target
+```
+
+Detén la ejecución en primer plano antes de activar el servicio. Usa `systemctl --user daemon-reload`, luego `systemctl --user enable --now emineko.service` y consulta `journalctl --user -u emineko.service -f`. En un servidor, `sudo loginctl enable-linger "$USER"` permite que el servicio de usuario inicie con la máquina y siga activo al salir de SSH. Si tu distribución usa otro gestor de servicios, configura el mismo comando desde la carpeta del proyecto.
+
+### Opción sin coste en una máquina virtual
+
+Oracle Cloud ofrece máquinas y almacenamiento elegibles para Always Free. Elige únicamente recursos marcados **Always Free** en tu región principal y mantente dentro de los límites de tu cuenta. El registro normalmente requiere verificación con tarjeta y la disponibilidad de máquinas depende de la región. Oracle puede recuperar instancias Always Free inactivas, así que conserva copias privadas de la base en otro lugar. [Condiciones de Always Free](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) · [Registro y verificación](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier.htm).
+
+Para usar la misma cuenta del bot en el servidor, detén primero EmiNeko en Windows, desactiva su inicio automático y mantén una sola instancia. Crea `.env` en el servidor y copia la base SQLite con el bot detenido por un canal privado como SFTP. Ajusta `BOT_DB_PATH` a la ruta del servidor y copia también `data/photos/` si quieres conservar tu galería. Si usas Playnite, ajusta su ruta y actualiza el JSON mediante una copia privada o `/importar_juegos`. Los archivos personales, las credenciales y las claves SSH permanecen fuera de Git.
+
+La máquina virtual sigue ejecutando el bot cuando cierras Discord en tu PC. Mientras la máquina esté activa, los recordatorios se envían a su hora. EmiNeko solo requiere conexiones salientes para los comandos de Discord. La sala web opcional tiene su configuración de acceso aparte.

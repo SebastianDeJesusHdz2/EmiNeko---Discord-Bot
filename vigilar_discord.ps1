@@ -23,8 +23,10 @@ function Stop-EmiNeko($process, $stopFile) {
             [IO.File]::WriteAllText($stopFile, '')
             if (!$process.WaitForExit(30000)) {
                 # El intérprete del entorno virtual puede lanzar otro proceso Python.
-                & taskkill.exe /PID $process.Id /T /F | Out-Null
-                if (!$process.WaitForExit(5000)) { throw 'El proceso del bot aún no ha terminado.' }
+                & taskkill.exe /PID $process.Id /T /F 2>&1 | Out-Null
+                if (!$process.WaitForExit(5000)) {
+                    Add-Content -LiteralPath (Join-Path $logs 'autoarranque.err.log') -Value 'El proceso del bot tardó más de lo esperado en terminar.'
+                }
             }
         }
     } finally {
